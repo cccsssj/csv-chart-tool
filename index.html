@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="在浏览器本地把 CSV 转换为折线图和柱状图，自动识别宽表、长表并支持手动映射。"
+    />
+    <title>CSV 图表工具</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="vendor/papaparse.min.js" defer></script>
+    <script src="vendor/echarts.min.js" defer></script>
+    <script src="data.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="CSV 图表工具首页"
+        ><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span
+        ><strong>CSV 图表工具</strong></a
+      >
+      <span class="local-note">文件在浏览器本地处理</span>
+    </header>
+    <main>
+      <div class="page-heading">
+        <div>
+          <h1>让数据一目了然</h1>
+          <p>导入 CSV，检查数据映射，即可生成图表。</p>
+        </div>
+        <div class="sample-actions">
+          <span>试用示例</span><button id="sample-wide" type="button">宽表</button
+          ><button id="sample-long" type="button">长表</button>
+        </div>
+      </div>
+      <div class="workspace">
+        <aside class="panel settings" aria-label="数据与图表设置">
+          <section class="settings-section">
+            <h2>数据文件</h2>
+            <div class="drop-zone" id="drop-zone">
+              <span class="file-icon" aria-hidden="true">CSV</span>
+              <button class="primary" id="choose-file" type="button">选择 CSV 文件</button>
+              <span class="drop-hint">或将文件拖放到这里</span>
+              <input
+                id="file-input"
+                type="file"
+                accept=".csv,text/csv"
+                aria-label="上传 CSV 文件"
+                class="visually-hidden"
+              />
+            </div>
+            <div class="file-summary">
+              <strong id="filename"></strong><span id="file-meta"></span>
+            </div>
+            <p class="file-error" id="file-error" role="alert" hidden></p>
+          </section>
+          <section class="settings-section" id="mapping-panel">
+            <div class="section-heading">
+              <h2>数据映射</h2>
+              <button class="text-button" type="button" id="reset-mapping">重新识别</button>
+            </div>
+            <div id="detection" class="detection" role="status"></div>
+            <label class="checkbox-line"><input type="checkbox" id="has-header" />首行为表头</label>
+            <label class="field"
+              >数据格式<select id="format">
+                <option value="auto">自动识别</option>
+                <option value="wide">宽表 · 每列一个系列</option>
+                <option value="long">长表 · 按列分组</option>
+              </select></label
+            >
+            <label class="field">横轴<select id="x-column"></select></label>
+            <label class="field">分组方式<select id="group-column"></select></label>
+            <fieldset class="data-fields">
+              <legend>数据列 <span>可多选</span></legend>
+              <div id="value-columns"></div>
+            </fieldset>
+            <label class="field" id="aggregation-field" hidden
+              >重复记录汇总<select id="aggregation">
+                <option value="">请选择汇总方式</option>
+                <option value="sum">求和</option>
+                <option value="mean">平均值</option>
+                <option value="max">最大值</option>
+                <option value="min">最小值</option>
+              </select></label
+            >
+            <label class="checkbox-line" id="skip-missing-field" hidden
+              ><input type="checkbox" id="skip-missing" />跳过横轴或分组为空的记录</label
+            >
+          </section>
+          <section class="settings-section">
+            <details id="label-settings">
+              <summary>图表名称与标签</summary>
+              <label class="field"
+                >横轴标题<input id="x-title" type="text" placeholder="使用横轴列名"
+              /></label>
+              <label class="field"
+                >纵轴标题<input id="y-title" type="text" placeholder="使用数据列名"
+              /></label>
+              <label class="checkbox-line"
+                ><input type="checkbox" id="show-values" />显示数值标签</label
+              >
+              <div id="series-labels"></div>
+            </details>
+          </section>
+        </aside>
+        <div class="results">
+          <section class="panel chart-panel" aria-labelledby="chart-heading">
+            <div class="chart-toolbar">
+              <div>
+                <h2 id="chart-heading">图表预览</h2>
+                <p id="chart-summary"></p>
+              </div>
+              <div class="segmented" role="group" aria-label="图表类型">
+                <button type="button" id="type-line" aria-pressed="true">折线图</button
+                ><button type="button" id="type-bar" aria-pressed="false">柱状图</button>
+              </div>
+            </div>
+            <div class="chart-frame">
+              <div id="chart" aria-label="CSV 数据图表"></div>
+              <div class="chart-empty" id="chart-empty" hidden></div>
+            </div>
+            <div class="chart-footer">
+              <span id="mapping-summary"></span><span>悬停查看数值 · 点击图例切换显示</span>
+            </div>
+          </section>
+          <div id="notices" class="notices" aria-live="polite" hidden></div>
+          <section class="panel preview-panel" aria-labelledby="preview-heading">
+            <div class="preview-heading">
+              <h2 id="preview-heading">数据预览</h2>
+              <span id="preview-count"></span>
+            </div>
+            <div class="table-scroll">
+              <table id="data-preview">
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+      <footer class="page-footer">
+        <span>支持宽表与长表 · 可随时手动调整识别结果</span
+        ><a href="README.md" target="_blank" rel="noopener">使用说明</a>
+      </footer>
+    </main>
+  </body>
+</html>

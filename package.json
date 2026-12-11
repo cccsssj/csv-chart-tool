@@ -1,0 +1,13 @@
+{
+  "name": "csv-chart-tool",
+  "version": "0.1.0",
+  "private": true,
+  "description": "浏览器本地 CSV 图表工具，支持宽表、长表、手动映射和折线柱状图切换",
+  "scripts": {
+    "test": "node --test tests/data.test.cjs",
+    "build": "node scripts/build.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
